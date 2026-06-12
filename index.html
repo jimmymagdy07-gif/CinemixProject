@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinemix — اكتشف أفلامك</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: #1e1e2e;
+  --accent: #6c63ff;
+  --text: #e8e6f0;
+  --muted: #6b6880;
+  --muted2: #9896a8;
+  --gold: #f5c842;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans Arabic',sans-serif; min-height:100vh; }
+
+/* NAV */
+nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(10,10,15,0.94); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 32px; height:60px; gap:16px;
+}
+.nav-logo { font-size:22px; font-weight:700; letter-spacing:-0.02em; flex-shrink:0; }
+.nav-logo span { color:var(--accent); }
+.nav-tabs { display:flex; gap:4px; flex-shrink:0; }
+.nav-tab {
+  padding:7px 18px; border-radius:8px; border:none;
+  background:transparent; color:var(--muted2);
+  font-family:inherit; font-size:14px; cursor:pointer; transition:all 0.15s;
+}
+.nav-tab:hover { background:var(--surface2); color:var(--text); }
+.nav-tab.active { background:var(--accent); color:#fff; font-weight:500; }
+.nav-search {
+  display:flex; align-items:center; background:var(--surface);
+  border:1px solid var(--border); border-radius:10px;
+  padding:0 14px; gap:8px; height:38px; width:260px; transition:border-color 0.15s;
+}
+.nav-search:focus-within { border-color:var(--accent); }
+.nav-search input {
+  background:none; border:none; outline:none;
+  color:var(--text); font-family:inherit; font-size:14px; width:100%; text-align:right;
+}
+.nav-search input::placeholder { color:var(--muted); }
+.nav-search svg { flex-shrink:0; color:var(--muted); }
+
+/* HERO */
+#heroSection {
+  position:relative; height:420px; overflow:hidden;
+  display:flex; align-items:flex-end;
+}
+.hero-bg {
+  position:absolute; inset:0; background-size:cover; background-position:center top;
+  filter:brightness(0.35); transition:background-image 0.8s;
+}
+.hero-gradient {
+  position:absolute; inset:0;
+  background:linear-gradient(to top,var(--bg) 0%,transparent 60%);
+}
+.hero-content { position:relative; padding:32px; max-width:600px; }
+.hero-badge {
+  display:inline-block; background:var(--accent); color:#fff;
+  font-size:11px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase;
+  padding:4px 10px; border-radius:4px; margin-bottom:12px;
+}
+.hero-title { font-size:32px; font-weight:700; line-height:1.25; margin-bottom:10px; }
+.hero-meta { display:flex; gap:14px; font-size:13px; color:var(--muted2); margin-bottom:18px; flex-wrap:wrap; }
+.hero-rating { color:var(--gold); font-weight:600; }
+.hero-btns { display:flex; gap:10px; }
+.btn {
+  padding:10px 22px; border-radius:8px; border:none;
+  font-family:inherit; font-size:14px; font-weight:500; cursor:pointer;
+  transition:all 0.15s; display:flex; align-items:center; gap:6px;
+}
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:#7c74ff; }
+.btn-outline { background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.2); }
+.btn-outline:hover { background:rgba(255,255,255,0.18); }
+
+/* FILTERS */
+.filters-bar {
+  padding:16px 32px; border-bottom:1px solid var(--border);
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+}
+.filter-select {
+  background:var(--surface); border:1px solid var(--border); color:var(--text);
+  padding:8px 12px; border-radius:8px; font-family:inherit; font-size:13px;
+  cursor:pointer; outline:none; appearance:none; transition:border-color 0.15s;
+}
+.filter-select:focus { border-color:var(--accent); }
+.results-count { font-size:13px; color:var(--muted); margin-right:auto; }
+.results-count strong { color:var(--text); }
+
+/* PARENTAL badge colors */
+.pg-none    { background:#1a3a1a; color:#4caf50; border-color:#2d5a2d; }
+.pg-mild    { background:#1a2e3a; color:#4fc3f7; border-color:#1a4a6a; }
+.pg-moderate{ background:#3a2e1a; color:#ffb74d; border-color:#6a4a1a; }
+.pg-severe  { background:#3a1a1a; color:#ef5350; border-color:#6a2a2a; }
+
+/* GRID */
+.page { padding:28px 32px; }
+.section-title {
+  font-size:18px; font-weight:600; margin-bottom:20px;
+  display:flex; align-items:center; gap:10px;
+}
+.section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.movies-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:20px; }
+
+/* CARD */
+.movie-card {
+  border-radius:12px; overflow:hidden; background:var(--surface);
+  border:1px solid var(--border); cursor:pointer;
+  transition:transform 0.2s,border-color 0.2s,box-shadow 0.2s;
+}
+.movie-card:hover {
+  transform:translateY(-5px); border-color:var(--accent);
+  box-shadow:0 12px 40px rgba(108,99,255,0.2);
+}
+.card-poster {
+  width:100%; aspect-ratio:2/3; background:var(--surface2);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; position:relative;
+}
+.card-poster img { width:100%; height:100%; object-fit:cover; display:block; }
+.card-poster .no-img { font-size:48px; opacity:0.3; }
+.card-score {
+  position:absolute; top:8px; right:8px;
+  background:rgba(10,10,15,0.85); border:1px solid var(--gold);
+  color:var(--gold); font-size:11px; font-weight:700;
+  padding:3px 7px; border-radius:6px;
+}
+.card-pg-badge {
+  position:absolute; top:8px; left:8px;
+  font-size:10px; font-weight:700; padding:3px 7px;
+  border-radius:5px; border:1px solid; letter-spacing:0.03em;
+}
+.card-body { padding:12px; }
+.card-title {
+  font-size:13px; font-weight:600; line-height:1.4; margin-bottom:2px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.card-orig-title {
+  font-size:11px; color:var(--muted); margin-bottom:2px;
+  display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
+  font-style:italic;
+}
+.card-year { font-size:12px; color:var(--muted); }
+
+/* MODAL */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82);
+  z-index:200; align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  width:100%; max-width:820px; max-height:90vh; overflow-y:auto;
+  position:relative;
+}
+.modal-close-row {
+  position:sticky; top:0; z-index:10;
+  display:flex; justify-content:flex-end; padding:12px 16px 0;
+  background:var(--surface);
+}
+.modal-close-btn {
+  background:var(--surface2); border:1px solid var(--border); color:var(--muted2);
+  width:32px; height:32px; border-radius:50%; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; font-family:inherit;
+  transition:all 0.15s;
+}
+.modal-close-btn:hover { color:var(--text); border-color:var(--accent); }
+.modal-inner { padding:0 24px 28px; }
+.modal-hero { display:flex; gap:24px; margin-bottom:24px; flex-wrap:wrap; }
+.modal-poster {
+  width:160px; flex-shrink:0; border-radius:10px; overflow:hidden;
+  background:var(--surface2); aspect-ratio:2/3;
+  display:flex; align-items:center; justify-content:center;
+}
+.modal-poster img { width:100%; height:100%; object-fit:cover; display:block; }
+.modal-info { flex:1; min-width:200px; }
+.modal-title { font-size:24px; font-weight:700; margin-bottom:4px; line-height:1.3; }
+.modal-orig-title { font-size:14px; color:var(--muted); margin-bottom:8px; font-style:italic; }
+.modal-tagline { font-size:14px; color:var(--muted2); font-style:italic; margin-bottom:14px; }
+.modal-stats { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:16px; }
+.stat { text-align:center; }
+.stat-val { font-size:20px; font-weight:700; color:var(--accent); }
+.stat-lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+.modal-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.tag {
+  padding:4px 12px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:20px; font-size:12px; color:var(--muted2);
+}
+.modal-overview { font-size:14px; line-height:1.8; color:var(--muted2); margin-bottom:20px; }
+.modal-section-title {
+  font-size:13px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);
+}
+.cast-grid { display:flex; gap:12px; overflow-x:auto; padding-bottom:8px; }
+.cast-item { text-align:center; flex-shrink:0; width:72px; }
+.cast-photo {
+  width:56px; height:56px; border-radius:50%; background:var(--surface2);
+  overflow:hidden; margin:0 auto 6px; border:2px solid var(--border);
+}
+.cast-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.cast-name { font-size:11px; color:var(--muted2); line-height:1.3; }
+
+/* Parental guide in modal */
+.pg-section {
+  margin-bottom:20px; padding:16px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:10px;
+}
+.pg-title { font-size:13px; font-weight:600; color:var(--muted2); margin-bottom:12px; }
+.pg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+.pg-item {
+  padding:8px 12px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface);
+}
+.pg-item-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
+.pg-item-val { font-size:13px; font-weight:600; }
+.pg-none-val    { color:#4caf50; }
+.pg-mild-val    { color:#4fc3f7; }
+.pg-moderate-val{ color:#ffb74d; }
+.pg-severe-val  { color:#ef5350; }
+
+/* SKELETON */
+.skeleton {
+  background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);
+  background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:8px;
+}
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+.skeleton-card { border-radius:12px; overflow:hidden; border:1px solid var(--border); }
+.skeleton-poster { aspect-ratio:2/3; }
+.skeleton-body { padding:12px; }
+.skeleton-line { height:12px; margin-bottom:8px; border-radius:4px; }
+
+/* PAGINATION */
+.pagination { display:flex; gap:6px; justify-content:center; margin-top:36px; flex-wrap:wrap; }
+.page-btn {
+  width:38px; height:38px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface); color:var(--muted2); font-family:inherit; font-size:13px;
+  cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center;
+}
+.page-btn:hover { border-color:var(--accent); color:var(--text); }
+.page-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+.page-btn:disabled { opacity:0.35; cursor:not-allowed; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:24px; left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--surface2); border:1px solid var(--border); color:var(--text);
+  padding:12px 20px; border-radius:10px; font-size:14px; z-index:300;
+  transition:transform 0.3s ease; white-space:nowrap;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* EMPTY */
+.empty { text-align:center; padding:80px 20px; color:var(--muted); }
+.empty-icon { font-size:56px; margin-bottom:16px; opacity:0.4; }
+.empty h3 { font-size:18px; margin-bottom:8px; color:var(--muted2); }
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  nav { padding:12px 16px; flex-wrap:wrap; height:auto; }
+  .nav-search { width:100%; }
+  .filters-bar { padding:14px 16px; }
+  .page { padding:20px 16px; }
+  .movies-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+  .hero-content { padding:20px; }
+  .hero-title { font-size:22px; }
+  #heroSection { height:320px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">Cine<span>mix</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('movies',this)">أفلام</button>
+    <button class="nav-tab" onclick="showTab('tv',this)">مسلسلات</button>
+    <button class="nav-tab" onclick="showTab('trending',this)">ترند</button>
+  </div>
+  <div class="nav-search">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="ابحث عن فيلم أو مسلسل…" />
+  </div>
+</nav>
+
+<!-- HERO -->
+<div id="heroSection">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content">
+    <div class="hero-badge" id="heroBadge">الأكثر شعبية</div>
+    <div class="hero-title" id="heroTitle">جاري التحميل…</div>
+    <div class="hero-meta" id="heroMeta"></div>
+    <div class="hero-btns">
+      <button class="btn btn-primary" id="heroWatchBtn">▶ التفاصيل</button>
+      <button class="btn btn-outline" onclick="showToast('أُضيف إلى قائمتك ✓')">+ قائمتي</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="filters-bar" id="filtersBar">
+  <select class="filter-select" id="genreFilter" onchange="applyFilters()">
+    <option value="">كل الأنواع</option>
+  </select>
+  <select class="filter-select" id="yearFilter" onchange="applyFilters()">
+    <option value="">كل السنوات</option>
+    <option value="2025">2025</option>
+    <option value="2024">2024</option>
+    <option value="2023">2023</option>
+    <option value="2022">2022</option>
+    <option value="2020,2021">2020 - 2021</option>
+    <option value="2015,2019">2015 - 2019</option>
+    <option value="2010,2014">2010 - 2014</option>
+    <option value="2000,2009">2000 - 2009</option>
+    <option value="1990,1999">التسعينات</option>
+    <option value="1980,1989">الثمانينات</option>
+    <option value="1900,1979">الكلاسيكيات</option>
+  </select>
+  <select class="filter-select" id="ratingFilter" onchange="applyFilters()">
+    <option value="">أي تقييم</option>
+    <option value="9">9+ ممتاز</option>
+    <option value="8">8+ رائع</option>
+    <option value="7">7+ جيد جداً</option>
+    <option value="6">6+ جيد</option>
+  </select>
+  <select class="filter-select" id="langFilter" onchange="applyFilters()">
+    <option value="">كل اللغات</option>
+    <option value="en">إنجليزية</option>
+    <option value="ar">عربية</option>
+    <option value="fr">فرنسية</option>
+    <option value="ko">كورية</option>
+    <option value="ja">يابانية</option>
+    <option value="es">إسبانية</option>
+    <option value="hi">هندية</option>
+    <option value="it">إيطالية</option>
+  </select>
+  <!-- Parental Guide filter -->
+  <select class="filter-select" id="pgFilter" onchange="applyFilters()">
+    <option value="">دليل الآباء — الكل</option>
+    <option value="none">بدون محتوى بالغ</option>
+    <option value="mild">خفيف (Mild)</option>
+    <option value="moderate">متوسط (Moderate)</option>
+    <option value="severe">صريح (Severe)</option>
+  </select>
+  <select class="filter-select" id="sortFilter" onchange="applyFilters()">
+    <option value="popularity.desc">الأكثر شعبية</option>
+    <option value="vote_average.desc">الأعلى تقييماً</option>
+    <option value="release_date.desc">الأحدث</option>
+    <option value="revenue.desc">الأعلى إيرادات</option>
+  </select>
+  <span class="results-count" id="resultsCount"></span>
+</div>
+
+<!-- MAIN PAGE -->
+<div class="page" id="mainPage">
+  <div class="section-title" id="sectionTitle">أفلام شائعة</div>
+  <div class="movies-grid" id="moviesGrid"></div>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-close-row">
+      <button class="modal-close-btn" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-inner" id="modalInner">
+      <div style="text-align:center;padding:40px;color:var(--muted)">جاري التحميل…</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API_KEY = 'b1d3fb829f208a0279d97e040f8b0a12';
+const BASE    = 'https://api.themoviedb.org/3';
+const IMG     = 'https://image.tmdb.org/t/p/';
+
+// PG filter → TMDB certification mapping
+// TMDB certifications: G, PG, PG-13, R, NC-17 (US)
+const PG_MAP = {
+  none:     { certifications: ['G','TV-G','TV-Y','TV-Y7'],         maxAdult: false },
+  mild:     { certifications: ['PG','TV-PG'],                      maxAdult: false },
+  moderate: { certifications: ['PG-13','TV-14'],                   maxAdult: false },
+  severe:   { certifications: ['R','NC-17','TV-MA'],               maxAdult: true  },
+};
+
+// For display in card/modal
+const PG_LEVELS = {
+  'G':'None','TV-G':'None','TV-Y':'None','TV-Y7':'None',
+  'PG':'Mild','TV-PG':'Mild',
+  'PG-13':'Moderate','TV-14':'Moderate',
+  'R':'Severe','NC-17':'Severe','TV-MA':'Severe',
+};
+const PG_CLASS = { 'None':'pg-none','Mild':'pg-mild','Moderate':'pg-moderate','Severe':'pg-severe' };
+const PG_AR    = { 'None':'للجميع','Mild':'خفيف','Moderate':'متوسط','Severe':'صريح' };
+
+let currentTab  = 'movies';
+let currentPage = 1;
+let totalPages  = 1;
+let searchTimeout = null;
+
+// ── INIT
+async function init() {
+  await loadGenres('movie');
+  await loadHero();
+  await loadContent(1, false); // false = don't scroll
+}
+
+// ── GENRES (fetched from TMDB in Arabic)
+async function loadGenres(type) {
+  try {
+    const r = await fetch(`${BASE}/genre/${type}/list?api_key=${API_KEY}&language=ar`);
+    const d = await r.json();
+    const sel = document.getElementById('genreFilter');
+    sel.innerHTML = '<option value="">كل الأنواع</option>';
+    d.genres.forEach(g => {
+      const o = document.createElement('option');
+      o.value = g.id; o.textContent = g.name;
+      sel.appendChild(o);
+    });
+  } catch {}
+}
+
+// ── HERO
+async function loadHero() {
+  try {
+    const r = await fetch(`${BASE}/movie/popular?api_key=${API_KEY}&language=en-US&page=1`);
+    const d = await r.json();
+    const items = d.results.filter(m => m.backdrop_path);
+    if (!items.length) return;
+    const m = items[Math.floor(Math.random() * Math.min(5, items.length))];
+
+    document.getElementById('heroBg').style.backgroundImage = `url(${IMG}w1280${m.backdrop_path})`;
+    // English title in hero
+    document.getElementById('heroTitle').textContent = m.title || '';
+
+    const year   = (m.release_date||'').slice(0,4);
+    const rating = m.vote_average ? m.vote_average.toFixed(1) : '';
+    document.getElementById('heroMeta').innerHTML =
+      `${year?`<span>${year}</span>`:''}
+       ${rating?`<span class="hero-rating">⭐ ${rating}</span>`:''}
+       ${m.original_language?`<span>${langName(m.original_language)}</span>`:''}`;
+    document.getElementById('heroWatchBtn').onclick = () => openModal(m.id, 'movie');
+  } catch {}
+}
+
+// ── LOAD CONTENT  (scrollToGrid = whether to scroll to grid area)
+async function loadContent(page = 1, scrollToGrid = true) {
+  currentPage = page;
+  showSkeletons();
+
+  const tab    = currentTab;
+  const genre  = document.getElementById('genreFilter').value;
+  const yearVal= document.getElementById('yearFilter').value;
+  const rating = document.getElementById('ratingFilter').value;
+  const lang   = document.getElementById('langFilter').value;
+  const sort   = document.getElementById('sortFilter').value;
+  const pgVal  = document.getElementById('pgFilter').value;
+  const q      = document.getElementById('searchInput').value.trim();
+  const mt     = tab === 'tv' ? 'tv' : 'movie';
+
+  let url;
+
+  if (q) {
+    // Search in English + Arabic for better results
+    url = `${BASE}/search/${mt}?api_key=${API_KEY}&language=en-US&query=${encodeURIComponent(q)}&page=${page}`;
+    document.getElementById('sectionTitle').textContent = `نتائج "${q}"`;
+  } else if (tab === 'trending') {
+    url = `${BASE}/trending/all/week?api_key=${API_KEY}&language=en-US&page=${page}`;
+    document.getElementById('sectionTitle').textContent = 'الترند هذا الأسبوع';
+  } else {
+    let params = `api_key=${API_KEY}&language=en-US&sort_by=${sort}&page=${page}&include_adult=false&vote_count.gte=50`;
+    if (genre) params += `&with_genres=${genre}`;
+    if (lang)  params += `&with_original_language=${lang}`;
+    if (rating) params += `&vote_average.gte=${rating}`;
+    if (yearVal) {
+      const parts = yearVal.split(',');
+      if (parts.length === 1) {
+        params += mt === 'tv'
+          ? `&first_air_date_year=${parts[0]}`
+          : `&primary_release_year=${parts[0]}`;
+      } else {
+        const df = mt === 'tv' ? 'first_air_date' : 'primary_release_date';
+        params += `&${df}.gte=${parts[0]}-01-01&${df}.lte=${parts[1]}-12-31`;
+      }
+    }
+    // PG filter via certification
+    if (pgVal && PG_MAP[pgVal]) {
+      const certs = PG_MAP[pgVal].certifications.join('|');
+      params += `&certification_country=US&certification=${certs}`;
+    }
+    url = `${BASE}/discover/${mt}?${params}`;
+    document.getElementById('sectionTitle').textContent = tab === 'tv' ? 'مسلسلات' : 'أفلام';
+  }
+
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    totalPages = Math.min(d.total_pages || 1, 500);
+    document.getElementById('resultsCount').innerHTML =
+      `<strong>${(d.total_results||0).toLocaleString('ar-EG')}</strong> نتيجة`;
+    renderGrid(d.results || [], mt);
+    renderPagination();
+
+    // ── FIXED: scroll only to grid top, not page top, and only when needed
+    if (scrollToGrid) {
+      const gridEl = document.getElementById('mainPage');
+      const offset = gridEl.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({ top: offset, behavior: 'smooth' });
+    }
+  } catch {
+    document.getElementById('moviesGrid').innerHTML =
+      `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">⚠️</div><h3>حدث خطأ في التحميل</h3></div>`;
+  }
+}
+
+// ── RENDER GRID  (English titles, English posters)
+function renderGrid(items, mediaType) {
+  const grid = document.getElementById('moviesGrid');
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🎬</div><h3>لا توجد نتائج</h3><p>جرّب فلاتر مختلفة</p></div>`;
+    return;
+  }
+  grid.innerHTML = items.map(m => {
+    const title     = m.title || m.name || '';
+    const origTitle = m.original_title || m.original_name || '';
+    const year      = (m.release_date || m.first_air_date || '').slice(0,4);
+    const rating    = m.vote_average ? m.vote_average.toFixed(1) : '';
+    const mtype     = m.media_type || mediaType;
+    // Poster: English (no language param in img URL, poster depends on region set by TMDB)
+    const poster = m.poster_path
+      ? `<img src="${IMG}w342${m.poster_path}" alt="${title}" loading="lazy" onerror="this.style.display='none'">`
+      : `<span class="no-img">🎬</span>`;
+
+    return `
+      <div class="movie-card" onclick="openModal(${m.id},'${mtype}')">
+        <div class="card-poster">
+          ${poster}
+          ${rating ? `<div class="card-score">⭐ ${rating}</div>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-title">${title}</div>
+          ${origTitle && origTitle !== title ? `<div class="card-orig-title">${origTitle}</div>` : ''}
+          <div class="card-year">${year}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── SKELETONS
+function showSkeletons() {
+  document.getElementById('moviesGrid').innerHTML = Array(20).fill(0).map(() => `
+    <div class="skeleton-card">
+      <div class="skeleton skeleton-poster"></div>
+      <div class="skeleton-body">
+        <div class="skeleton skeleton-line" style="width:85%"></div>
+        <div class="skeleton skeleton-line" style="width:40%"></div>
+      </div>
+    </div>`).join('');
+  document.getElementById('pagination').innerHTML = '';
+}
+
+// ── PAGINATION  (scroll to grid, not top of page)
+function renderPagination() {
+  const p = document.getElementById('pagination');
+  if (totalPages <= 1) { p.innerHTML = ''; return; }
+
+  const go = (pg) => `loadContent(${pg})`;
+  let html = `<button class="page-btn" onclick="${go(currentPage-1)}" ${currentPage===1?'disabled':''}>‹</button>`;
+
+  let start = Math.max(1, currentPage - 2);
+  let end   = Math.min(totalPages, start + 4);
+  if (end - start < 4) start = Math.max(1, end - 4);
+
+  if (start > 1) html += `<button class="page-btn" onclick="${go(1)}">1</button>${start>2?'<span style="color:var(--muted);padding:0 4px">…</span>':''}`;
+  for (let i = start; i <= end; i++)
+    html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="${go(i)}">${i}</button>`;
+  if (end < totalPages) html += `${end<totalPages-1?'<span style="color:var(--muted);padding:0 4px">…</span>':''}<button class="page-btn" onclick="${go(totalPages)}">${totalPages}</button>`;
+  html += `<button class="page-btn" onclick="${go(currentPage+1)}" ${currentPage===totalPages?'disabled':''}>›</button>`;
+
+  p.innerHTML = html;
+}
+
+// ── MODAL  (Arabic overview, English title/poster/cast)
+async function openModal(id, mediaType) {
+  const overlay = document.getElementById('modalOverlay');
+  const inner   = document.getElementById('modalInner');
+  overlay.classList.add('open');
+  inner.innerHTML = `<div style="text-align:center;padding:60px;color:var(--muted)">جاري التحميل…</div>`;
+
+  try {
+    const mt = mediaType === 'tv' ? 'tv' : 'movie';
+
+    // Fetch English details (for title/poster) + Arabic overview + credits
+    const [enRes, arRes, creditsRes] = await Promise.all([
+      fetch(`${BASE}/${mt}/${id}?api_key=${API_KEY}&language=en-US`),
+      fetch(`${BASE}/${mt}/${id}?api_key=${API_KEY}&language=ar`),
+      fetch(`${BASE}/${mt}/${id}/credits?api_key=${API_KEY}&language=en-US`),
+    ]);
+    const en = await enRes.json();
+    const ar = await arRes.json();
+    const credits = await creditsRes.json();
+
+    const title    = en.title || en.name || '';
+    const arTitle  = ar.title || ar.name || '';
+    const year     = (en.release_date || en.first_air_date || '').slice(0,4);
+    const rating   = en.vote_average ? en.vote_average.toFixed(1) : 'N/A';
+    const runtime  = en.runtime ? `${en.runtime} دقيقة` : (en.episode_run_time?.[0] ? `${en.episode_run_time[0]} دق/حلقة` : '');
+    // Use Arabic overview if available, fallback to English
+    const overview = (ar.overview && ar.overview.length > 20) ? ar.overview : (en.overview || 'لا يوجد وصف متاح.');
+    const tagline  = en.tagline || '';
+    // Genres in Arabic
+    const genresList = (ar.genres || en.genres || []).map(g => `<span class="tag">${g.name}</span>`).join('');
+    const director   = (credits.crew || []).find(c => c.job === 'Director');
+    const cast       = (credits.cast || []).slice(0, 10);
+
+    // Build PG section from release_dates (US certification)
+    let pgHTML = '';
+    try {
+      const pgRes = await fetch(`${BASE}/${mt}/${id}/release_dates?api_key=${API_KEY}`);
+      const pgData = await pgRes.json();
+      const us = (pgData.results || []).find(r => r.iso_3166_1 === 'US');
+      if (us) {
+        const cert = (us.release_dates || []).find(d => d.certification)?.certification || '';
+        if (cert) {
+          const lvl = PG_LEVELS[cert] || 'Unknown';
+          const cls = PG_CLASS[lvl] || '';
+          const ar_lvl = PG_AR[lvl] || lvl;
+          pgHTML = `
+            <div class="pg-section">
+              <div class="pg-title">🔞 دليل الآباء (US)</div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span class="card-pg-badge ${cls}" style="position:static;font-size:13px;padding:5px 14px">${cert}</span>
+                <span style="font-size:14px;color:var(--muted2)">التصنيف: <strong style="color:var(--text)">${ar_lvl}</strong></span>
+              </div>
+            </div>`;
+        }
+      }
+    } catch {}
+
+    const castHTML = cast.map(c => `
+      <div class="cast-item">
+        <div class="cast-photo">
+          ${c.profile_path ? `<img src="${IMG}w185${c.profile_path}" alt="${c.name}" loading="lazy">` : ''}
+        </div>
+        <div class="cast-name">${c.name}</div>
+      </div>`).join('');
+
+    inner.innerHTML = `
+      <div class="modal-hero">
+        <div class="modal-poster">
+          ${en.poster_path ? `<img src="${IMG}w342${en.poster_path}" alt="${title}">` : '🎬'}
+        </div>
+        <div class="modal-info">
+          <div class="modal-title">${title}</div>
+          ${arTitle && arTitle !== title ? `<div class="modal-orig-title">${arTitle}</div>` : ''}
+          ${tagline ? `<div class="modal-tagline">"${tagline}"</div>` : ''}
+          <div class="modal-stats">
+            <div class="stat"><div class="stat-val">⭐ ${rating}</div><div class="stat-lbl">التقييم</div></div>
+            ${year?`<div class="stat"><div class="stat-val">${year}</div><div class="stat-lbl">السنة</div></div>`:''}
+            ${runtime?`<div class="stat"><div class="stat-val">${runtime}</div><div class="stat-lbl">المدة</div></div>`:''}
+            ${en.vote_count?`<div class="stat"><div class="stat-val">${en.vote_count.toLocaleString('ar-EG')}</div><div class="stat-lbl">تقييم</div></div>`:''}
+          </div>
+          <div class="modal-tags">${genresList}</div>
+          ${director?`<div style="font-size:13px;color:var(--muted2)">المخرج: <strong style="color:var(--text)">${director.name}</strong></div>`:''}
+        </div>
+      </div>
+      ${pgHTML}
+      <div class="modal-overview">${overview}</div>
+      ${cast.length?`<div class="modal-section-title">أبطال الفيلم</div><div class="cast-grid">${castHTML}</div>`:''}`;
+  } catch {
+    inner.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">تعذّر تحميل التفاصيل</div>`;
+  }
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ── TABS
+function showTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const fb = document.getElementById('filtersBar');
+  fb.style.display = tab === 'trending' ? 'none' : 'flex';
+
+  if (tab === 'tv') loadGenres('tv');
+  else if (tab === 'movies') loadGenres('movie');
+
+  loadContent(1, false);
+}
+
+// ── FILTERS (no scroll jump)
+function applyFilters() { loadContent(1, false); }
+
+// ── SEARCH
+document.getElementById('searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => loadContent(1, false), 600);
+});
+
+// ── TOAST
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── HELPERS
+function langName(code) {
+  const m = {en:'إنجليزية',ar:'عربية',fr:'فرنسية',ko:'كورية',ja:'يابانية',es:'إسبانية',hi:'هندية',it:'إيطالية',de:'ألمانية',zh:'صينية',pt:'برتغالية',ru:'روسية'};
+  return m[code] || code;
+}
+
+init();
+</script>
+</body>
+</html>
